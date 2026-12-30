@@ -136,6 +136,8 @@ public class GuardService extends Service {
     }
 
     private void timeUpIfDue(boolean inAllowedApp) {
+        // A visit inside OwnIt shows its own "Time's up" screen.
+        if (InAppActivity.visible) return;
         long until = GuardState.until(this);
         if (until <= 0 || System.currentTimeMillis() < until) return;
         GuardState.expire(this);
@@ -175,8 +177,8 @@ public class GuardService extends Service {
         String name = GuardState.nameFor(platform);
         LinearLayout box = screen();
         box.addView(mark(96));
-        box.addView(text("Not so fast", 40, "#F2EFE6", true));
-        box.addView(text("You opened " + name + " directly. Say what you're looking for first, and OwnIt will take you straight to it.", 18, "#A3AECF", false));
+        box.addView(text("Not so fast", 34, "#F2EFE6", true));
+        box.addView(text("You opened " + name + " directly. Say what you're looking for first, and OwnIt will take you straight to it.", 17, "#A3AECF", false));
         Button go = button("Open OwnIt", true);
         go.setOnClickListener(v -> goBackToOwnIt("blocked", platform));
         box.addView(go);
@@ -190,11 +192,11 @@ public class GuardService extends Service {
         String kind = GuardState.kind(this);
         String intent = GuardState.intent(this);
         box.addView(mark(112));
-        box.addView(text("Time's up", 44, "#F2EFE6", true));
+        box.addView(text("Time's up", 34, "#F2EFE6", true));
         box.addView(text("search".equals(kind) && !intent.isEmpty()
                 ? "Your time for “" + intent + "” is over."
-                : "Your scrolling time is over.", 20, "#A3AECF", false));
-        countdownView = text("Taking you back to OwnIt in " + COUNTDOWN_SECONDS + "…", 16, "#F2EFE6", false);
+                : "Your scrolling time is over.", 17, "#A3AECF", false));
+        countdownView = text("Taking you back to OwnIt in " + COUNTDOWN_SECONDS + "…", 15, "#F2EFE6", false);
         box.addView(countdownView);
 
         Button back = button("Back to OwnIt", true);
@@ -344,7 +346,7 @@ public class GuardService extends Service {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         tv.setTextColor(Color.parseColor(color));
         tv.setGravity(Gravity.CENTER);
-        if (serif) tv.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        tv.setTypeface(serif ? Fonts.medium(this) : Fonts.regular(this));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(14);
@@ -356,14 +358,16 @@ public class GuardService extends Service {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setTypeface(Fonts.medium(this));
+        b.setStateListAnimator(null);
         b.setTextColor(Color.parseColor(primary ? "#12224A" : "#F2EFE6"));
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(30));
+        bg.setCornerRadius(dp(10));
         if (primary) bg.setColor(Color.parseColor("#F2EFE6"));
         else { bg.setColor(Color.TRANSPARENT); bg.setStroke(dp(1), Color.parseColor("#4DF2EFE6")); }
         b.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(280), dp(56));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(280), dp(52));
         lp.topMargin = dp(12);
         b.setLayoutParams(lp);
         return b;

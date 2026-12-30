@@ -155,5 +155,10 @@ final class GuardState {
         prefs(c).edit().putLong("until", System.currentTimeMillis() + ms).putBoolean("extended", true).apply();
     }
 
+    /** Open TikTok, Instagram and YouTube inside OwnIt instead of their own apps. On unless switched off. */
+    static void setInApp(Context c, boolean on) { prefs(c).edit().putBoolean("inApp", on).apply(); }
+    static boolean inApp(Context c) { return prefs(c).getBoolean("inApp", true); }
+    static boolean inAppFor(Context c, String platform) { return inApp(c) && InAppActivity.supports(platform); }
+
     static void end(Context c) { prefs(c).edit().remove("allowed").putLong("until", 0).apply(); }
 }

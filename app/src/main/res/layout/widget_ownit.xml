@@ -15,7 +15,7 @@
         android:text="OwnIt"
         android:textColor="#A3AECF"
         android:textSize="13sp"
-        android:textStyle="bold" />
+        android:fontFamily="serif" />
 
     <TextView
         android:id="@+id/w_left"
@@ -24,7 +24,7 @@
         android:text="Your day is yours"
         android:textColor="#F2EFE6"
         android:textSize="24sp"
-        android:textStyle="bold"
+        android:fontFamily="serif"
         android:maxLines="1"
         android:ellipsize="end" />
 
@@ -49,5 +49,5 @@
         android:text="What are you looking for?"
         android:textColor="#12224A"
         android:textSize="15sp"
-        android:textStyle="bold" />
+        android:fontFamily="serif" />
 </LinearLayout>

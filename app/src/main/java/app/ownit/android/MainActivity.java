@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setUserAgentString(s.getUserAgentString() + " OwnItAndroid/0.11");
+        s.setUserAgentString(s.getUserAgentString() + " OwnItAndroid/0.12");
         web.addJavascriptInterface(new Bridge(), "OwnItAndroid");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
@@ -365,10 +365,11 @@ public class MainActivity extends Activity {
                 o.put("overlayOn", Perms.overlay(MainActivity.this));
                 o.put("usageOn", Perms.usage(MainActivity.this));
                 o.put("batteryOn", Perms.battery(MainActivity.this));
-                o.put("version", "0.11");
+                o.put("version", "0.12");
                 o.put("shortsOn", ShortsService.enabled(MainActivity.this));
                 o.put("hideShorts", ShortsService.wanted(MainActivity.this));
-                o.put("features", "usage,widget,shorts,apps,stay,autosearch");
+                o.put("features", "usage,widget,shorts,apps,stay,autosearch,inapp");
+                o.put("inApp", GuardState.inApp(MainActivity.this));
                 o.put("allowed", GuardState.allowedPlatform(MainActivity.this));
                 o.put("until", GuardState.until(MainActivity.this));
                 o.put("tiktokInstalled", installedPackage("tiktok") != null);
@@ -446,6 +447,12 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Settings: open TikTok, Instagram and YouTube inside OwnIt (true) or in their own apps (false). */
+        @JavascriptInterface
+        public void setInApp(boolean on) {
+            GuardState.setInApp(MainActivity.this, on);
+        }
+
         @JavascriptInterface
         public void setGuardedApps(String csv) {
             GuardState.setGuarded(MainActivity.this, csv);
@@ -459,6 +466,11 @@ public class MainActivity extends Activity {
             GuardState.allow(MainActivity.this, platform, until, query, kind);
             TimeUp.schedule(MainActivity.this, until);
             GuardState.setUrl(MainActivity.this, targetUrl(platform, kind, query));
+            if (GuardState.inAppFor(MainActivity.this, platform)) {
+                final String p = platform, u = targetUrl(platform, kind, query);
+                runOnUiThread(() -> InAppActivity.open(MainActivity.this, p, u));
+                return;
+            }
             if ("tiktok".equals(platform) && "search".equals(kind)) {
                 copySearch(query);
                 if (ShortsService.enabled(MainActivity.this)) { GuardState.setSearchPending(MainActivity.this, true); ShortsService.searchSoon(); }
@@ -476,6 +488,13 @@ public class MainActivity extends Activity {
             long until = System.currentTimeMillis() + m * 60_000L;
             GuardState.allow(MainActivity.this, platform, until, query, kind);
             TimeUp.schedule(MainActivity.this, until);
+            if (GuardState.inAppFor(MainActivity.this, platform)) {
+                // Inside OwnIt only web links work; an app-only link falls back to the search or feed page.
+                final String p = platform, u = url.startsWith("https://") ? url : targetUrl(platform, kind, query);
+                GuardState.setUrl(MainActivity.this, u);
+                runOnUiThread(() -> InAppActivity.open(MainActivity.this, p, u));
+                return "ok";
+            }
             GuardState.setUrl(MainActivity.this, url);
             boolean tikSearch = "tiktok".equals(platform) && "search".equals(kind);
             if (tikSearch) {
@@ -493,6 +512,11 @@ public class MainActivity extends Activity {
         /** Brings the app back to the front exactly where you left it (the visit keeps its timer). */
         @JavascriptInterface
         public String resumeApp(String platform) {
+            if (GuardState.inAppFor(MainActivity.this, platform) && GuardState.isAllowed(MainActivity.this, platform)) {
+                final String u = GuardState.url(MainActivity.this);
+                runOnUiThread(() -> InAppActivity.open(MainActivity.this, platform, u));
+                return "ok";
+            }
             String pkg = installedPackage(platform);
             Intent launch = pkg == null ? null : getPackageManager().getLaunchIntentForPackage(pkg);
             if (launch == null) return "none";

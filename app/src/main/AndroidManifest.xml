@@ -77,6 +77,17 @@
             </intent-filter>
         </activity>
 
+        <!-- TikTok, Instagram and YouTube inside OwnIt, with the timer on top -->
+        <activity
+            android:name=".InAppActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.ownit.android.inapp"
+            android:excludeFromRecents="true"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".GuardService"
             android:exported="false"
